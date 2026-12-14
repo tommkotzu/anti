@@ -13,18 +13,15 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0E0F11; font-family: 'Inter', Helvetica, Arial, sans-serif; color: var(--text); }
 
-  /* login */
-  #login { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); padding: 24px; }
-  #login form { width: min(420px, 100%); display: flex; flex-direction: column; gap: 16px; }
-  #login .mark { font-size: 15px; font-weight: 600; letter-spacing: .02em; margin: 0 0 24px; }
-  #login h1 { font-size: 40px; line-height: 1.1; letter-spacing: -1px; margin: 0; font-weight: 600; }
-  #login p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
-  #login input[type=password] { font: inherit; font-size: 18px; padding: 14px 16px; border: 1px solid #A9ACB2; border-radius: 10px; background: #fff; color: var(--text); outline: none; }
-  #login input[type=password]:focus { border-color: var(--text); box-shadow: 0 0 0 3px rgba(22,24,28,.12); }
-  #login label.remember { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
-  #login button { font: inherit; font-size: 17px; font-weight: 600; padding: 14px 16px; border: 0; border-radius: 10px; background: var(--text); color: var(--bg); cursor: pointer; }
-  #login button:disabled { opacity: .6; cursor: progress; }
-  #login .err { color: #B3261E; min-height: 1.5em; font-size: 15px; }
+  /* login: the reel full screen, one password field */
+  #login { position: fixed; inset: 0; display: grid; place-items: center; background: #0E0F11; padding: 24px; overflow: hidden; }
+  #login video.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #login form { position: relative; width: min(340px, 100%); }
+  #login input[type=password] { width: 100%; font: inherit; font-size: 17px; text-align: center; padding: 14px 18px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(14,15,17,.38); color: #fff; outline: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .2s, background .2s; }
+  #login input[type=password]::placeholder { color: rgba(255,255,255,.75); }
+  #login input[type=password]:focus { border-color: rgba(255,255,255,.8); background: rgba(14,15,17,.5); }
+  #login input[type=password]:disabled { opacity: .7; cursor: progress; }
+  #login .err { position: absolute; left: 0; right: 0; top: 100%; margin: 12px 0 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 
   /* deck */
   #viewer { position: fixed; inset: 0; display: none; overflow: hidden; }
@@ -50,14 +47,10 @@
 <body>
 
 <div id="login">
+  <video class="bg" src="reel.mp4" poster="reel.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
   <form autocomplete="on">
-    <p class="mark">THOMAS MAYER</p>
-    <h1>This deck is private.</h1>
-    <p>Enter the password you were given to open it.</p>
     <input type="text" name="username" value="deck" autocomplete="username" hidden>
-    <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
-    <label class="remember"><input id="remember" type="checkbox"> Remember on this device</label>
-    <button id="go" type="submit">Open</button>
+    <input id="pw" type="password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
     <p class="err" id="err" role="alert"></p>
   </form>
 </div>
@@ -246,7 +239,7 @@
 
   $('login').querySelector('form').addEventListener('submit', async e => {
     e.preventDefault();
-    $('go').disabled = true; $('err').textContent = ''; $('go').textContent = 'Opening…';
+    $('pw').disabled = true; $('err').textContent = 'Opening…';
     try {
       if (location.protocol === 'file:') throw new Error('this page has to be opened from a web address, not as a file. Run “python3 -m http.server -d docs 8000” in the repo and open http://localhost:8000');
       const meta = await getMeta();
@@ -258,11 +251,11 @@
         catch (e) { if (!(e instanceof DOMException)) throw e; }
       }
       if (html === undefined) throw new DOMException('bad password', 'OperationError');
-      await saveKey($('remember').checked);
+      await saveKey(false);
       startViewer(html);
     } catch (err) {
       $('err').textContent = err instanceof DOMException ? 'That password didn’t work. Try again.' : 'Couldn’t load the deck: ' + err.message;
-      $('go').disabled = false; $('go').textContent = 'Open'; $('pw').select();
+      $('pw').disabled = false; $('pw').focus(); $('pw').select();
     }
   });
 })();
