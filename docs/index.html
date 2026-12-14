@@ -16,14 +16,15 @@
   /* login: the reel full screen, one password field */
   #login { position: fixed; inset: 0; display: grid; place-items: center; background: #0E0F11; padding: 24px; overflow: hidden; }
   #login video.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  #login form { position: relative; width: min(340px, 100%); }
-  #login input[type=password] { width: 100%; font: inherit; font-size: 17px; text-align: center; padding: 14px 18px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(14,15,17,.38); color: #fff; outline: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .2s, background .2s; }
+  #login form { position: relative; width: min(560px, 100%); }
+  #login input[type=password] { width: min(340px, 100%); font: inherit; font-size: 17px; text-align: center; padding: 14px 18px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(14,15,17,.38); color: #fff; outline: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .2s, background .2s; }
   #login input[type=password]::placeholder { color: rgba(255,255,255,.75); }
   #login input[type=password]:focus { border-color: rgba(255,255,255,.8); background: rgba(14,15,17,.5); }
   #login input[type=password]:disabled { opacity: .7; cursor: progress; }
   #login form { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  #login a.site { color: #fff; font-size: 14px; letter-spacing: .02em; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: rgba(14,15,17,.38); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background .2s; }
-  #login a.site:hover { background: rgba(14,15,17,.6); }
+  #login .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #login .pill { font: inherit; color: #fff; font-size: 14px; letter-spacing: .02em; text-decoration: none; padding: 8px 14px; border: 0; border-radius: 999px; background: rgba(14,15,17,.38); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background .2s; cursor: pointer; }
+  #login .pill:hover, #login .pill:focus-visible { background: rgba(14,15,17,.6); outline: none; }
   #login .err { position: absolute; left: 0; right: 0; top: 100%; margin: 12px 0 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 
   /* deck */
@@ -50,11 +51,18 @@
 <body>
 
 <div id="login">
-  <video class="bg" id="bg" src="reel.mp4" poster="reel.jpg" loop playsinline aria-hidden="true"></video>
+  <video class="bg" id="bg" src="reel.mp4" poster="reel.jpg" preload="metadata" loop playsinline aria-hidden="true"></video>
   <form autocomplete="on">
     <input type="text" name="username" value="deck" autocomplete="username" hidden>
     <input id="pw" type="password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
-    <a class="site" href="https://tommkotzu.github.io/portfolio/" target="_blank" rel="noopener">tommkotzu.github.io/portfolio</a>
+    <div class="row">
+      <button class="pill" id="reelPlay" type="button">▶ Play reel</button>
+      <button class="pill" id="reelSound" type="button" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="row">
+      <a class="pill" href="https://tommkotzu.github.io/portfolio/" target="_blank" rel="noopener">Public portfolio</a>
+      <a class="pill" href="mailto:thomasludwigwork@pm.me">thomasludwigwork@pm.me</a>
+    </div>
     <p class="err" id="err" role="alert"></p>
   </form>
 </div>
@@ -241,15 +249,18 @@
     catch { sessionStorage.removeItem(STORE); localStorage.removeItem(STORE); key = null; }
   })();
 
-  // Login reel: play with sound; if the browser blocks that, play muted
-  // and turn the sound on at the first click, tap or key press.
+  // Login reel: starts only from the play button; sound can be switched off.
   {
-    const bg = $('bg');
-    const unmute = () => { if (!bg.isConnected) return; bg.muted = false; bg.play().catch(() => { bg.muted = true; bg.play().catch(() => {}); }); };
-    bg.play().catch(() => {
-      bg.muted = true; bg.play().catch(() => {});
-      for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, unmute, { once: true, capture: true });
-    });
+    const bg = $('bg'), play = $('reelPlay'), sound = $('reelSound');
+    const sync = () => {
+      play.textContent = bg.paused ? '▶ Play reel' : '❚❚ Pause';
+      sound.textContent = bg.muted ? 'Sound off' : 'Sound on';
+      sound.setAttribute('aria-pressed', String(!bg.muted));
+    };
+    play.addEventListener('click', () => { if (bg.paused) bg.play().catch(() => {}); else bg.pause(); });
+    sound.addEventListener('click', () => { bg.muted = !bg.muted; sync(); });
+    bg.addEventListener('play', sync); bg.addEventListener('pause', sync);
+    sync();
   }
 
   $('login').querySelector('form').addEventListener('submit', async e => {
