@@ -30,9 +30,10 @@
   #login .round { display: grid; place-items: center; padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; color: #fff; background: rgba(14,15,17,.38); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
   #login .round:hover, #login .round:focus-visible { background: rgba(14,15,17,.6); border-color: rgba(255,255,255,.8); outline: none; }
   #login .round svg { display: block; fill: currentColor; }
-  #reelPlay { width: 76px; height: 76px; }
+  #reelPlay { width: 76px; height: 76px; backdrop-filter: none; -webkit-backdrop-filter: none; transition: background .2s, border-color .2s, transform .2s, opacity .35s; }
   #reelPlay:hover { transform: scale(1.05); }
-  #reelSound { position: absolute; left: calc(100% + 16px); top: 50%; translate: 0 -50%; width: 40px; height: 40px; }
+  #reelPlay.gone { opacity: 0; pointer-events: none; }
+  #reelSound { position: absolute; right: 24px; bottom: 24px; width: 44px; height: 44px; }
   #login .err { position: absolute; left: 0; right: 0; top: 100%; margin: 12px 0 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 
   /* deck */
@@ -60,11 +61,11 @@
 
 <div id="login">
   <video class="bg" id="bg" src="reel.mp4" poster="reel.jpg" preload="metadata" loop playsinline aria-hidden="true"></video>
+  <button class="round" id="reelSound" type="button" aria-label="Sound off" aria-pressed="false"></button>
   <form autocomplete="on">
     <input type="text" name="username" value="deck" autocomplete="username" hidden>
     <div class="controls">
       <button class="round" id="reelPlay" type="button" aria-label="Play reel"></button>
-      <button class="round" id="reelSound" type="button" aria-label="Sound off" aria-pressed="false"></button>
     </div>
     <input id="pw" type="password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
     <div class="row links">
@@ -275,7 +276,8 @@
       sound.setAttribute('aria-label', bg.muted ? 'Sound on' : 'Sound off');
       sound.setAttribute('aria-pressed', String(bg.muted));
     };
-    play.addEventListener('click', () => { if (bg.paused) bg.play().catch(() => {}); else bg.pause(); });
+    // Once the reel is playing the play button goes away (its space stays, so nothing jumps).
+    play.addEventListener('click', () => { bg.play().then(() => { play.classList.add('gone'); play.tabIndex = -1; $('pw').focus(); }).catch(() => {}); });
     sound.addEventListener('click', () => { bg.muted = !bg.muted; sync(); });
     bg.addEventListener('play', sync); bg.addEventListener('pause', sync);
     sync();
