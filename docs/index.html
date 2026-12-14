@@ -25,6 +25,14 @@
   #login .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   #login .pill { font: inherit; color: #fff; font-size: 14px; letter-spacing: .02em; text-decoration: none; padding: 8px 14px; border: 0; border-radius: 999px; background: rgba(14,15,17,.38); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background .2s; cursor: pointer; }
   #login .pill:hover, #login .pill:focus-visible { background: rgba(14,15,17,.6); outline: none; }
+  #login .links .pill { font-size: 12px; padding: 6px 12px; }
+  #login .controls { position: relative; margin-bottom: 10px; }
+  #login .round { display: grid; place-items: center; padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; color: #fff; background: rgba(14,15,17,.38); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+  #login .round:hover, #login .round:focus-visible { background: rgba(14,15,17,.6); border-color: rgba(255,255,255,.8); outline: none; }
+  #login .round svg { display: block; fill: currentColor; }
+  #reelPlay { width: 76px; height: 76px; }
+  #reelPlay:hover { transform: scale(1.05); }
+  #reelSound { position: absolute; left: calc(100% + 16px); top: 50%; translate: 0 -50%; width: 40px; height: 40px; }
   #login .err { position: absolute; left: 0; right: 0; top: 100%; margin: 12px 0 0; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
 
   /* deck */
@@ -54,14 +62,14 @@
   <video class="bg" id="bg" src="reel.mp4" poster="reel.jpg" preload="metadata" loop playsinline aria-hidden="true"></video>
   <form autocomplete="on">
     <input type="text" name="username" value="deck" autocomplete="username" hidden>
-    <input id="pw" type="password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
-    <div class="row">
-      <button class="pill" id="reelPlay" type="button">▶ Play reel</button>
-      <button class="pill" id="reelSound" type="button" aria-pressed="true">Sound on</button>
+    <div class="controls">
+      <button class="round" id="reelPlay" type="button" aria-label="Play reel"></button>
+      <button class="round" id="reelSound" type="button" aria-label="Sound off" aria-pressed="false"></button>
     </div>
-    <div class="row">
+    <input id="pw" type="password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password" required autofocus>
+    <div class="row links">
       <a class="pill" href="https://tommkotzu.github.io/portfolio/" target="_blank" rel="noopener">Public portfolio</a>
-      <a class="pill" href="mailto:thomasludwigwork@pm.me">thomasludwigwork@pm.me</a>
+      <a class="pill" href="mailto:thomasludwigwork@pm.me">Mail</a>
     </div>
     <p class="err" id="err" role="alert"></p>
   </form>
@@ -252,10 +260,20 @@
   // Login reel: starts only from the play button; sound can be switched off.
   {
     const bg = $('bg'), play = $('reelPlay'), sound = $('reelSound');
+    const icon = d => `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">${d}</svg>`;
+    const PLAY = icon('<path d="M9.5 7.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L10.4 6.7a.6.6 0 0 0-.9.5z"/>');
+    const PAUSE = icon('<rect x="8" y="7" width="2.8" height="10" rx=".8"/><rect x="13.2" y="7" width="2.8" height="10" rx=".8"/>');
+    const SPK = '<path d="M5 9.5h2.6L11 6.6a.5.5 0 0 1 .8.4v10a.5.5 0 0 1-.8.4l-3.4-2.9H5a.5.5 0 0 1-.5-.5v-4a.5.5 0 0 1 .5-.5z"/>';
+    const stroke = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"';
+    const ON = icon(SPK + `<path ${stroke} d="M14.5 9.5a3.5 3.5 0 0 1 0 5M16.8 7.5a6.5 6.5 0 0 1 0 9"/>`);
+    const OFF = icon(SPK + `<path ${stroke} d="M14.8 9.8l4.4 4.4M19.2 9.8l-4.4 4.4"/>`);
+    play.style.padding = '18px'; sound.style.padding = '9px';
     const sync = () => {
-      play.textContent = bg.paused ? '▶ Play reel' : '❚❚ Pause';
-      sound.textContent = bg.muted ? 'Sound off' : 'Sound on';
-      sound.setAttribute('aria-pressed', String(!bg.muted));
+      play.innerHTML = bg.paused ? PLAY : PAUSE;
+      play.setAttribute('aria-label', bg.paused ? 'Play reel' : 'Pause reel');
+      sound.innerHTML = bg.muted ? OFF : ON;
+      sound.setAttribute('aria-label', bg.muted ? 'Sound on' : 'Sound off');
+      sound.setAttribute('aria-pressed', String(bg.muted));
     };
     play.addEventListener('click', () => { if (bg.paused) bg.play().catch(() => {}); else bg.pause(); });
     sound.addEventListener('click', () => { bg.muted = !bg.muted; sync(); });
