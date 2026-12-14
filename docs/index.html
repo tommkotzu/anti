@@ -154,7 +154,7 @@
     if (!vids.length) return;
     await loadSlideMedia(slides.indexOf(s));
     await Promise.all(vids.filter(v => v.src).map(v => new Promise(res => {
-      v.loop = true; v.muted = true; v.preload = 'auto';
+      v.loop = true; v.muted = !v.hasAttribute('data-sound'); v.preload = 'auto';
       if (v.readyState >= 3) return res();
       v.addEventListener('canplay', res, { once: true });
       v.addEventListener('error', res, { once: true });
@@ -162,7 +162,8 @@
     })));
     if (token !== playToken || slides[current] !== s) return;
     vids.forEach(v => { v.currentTime = 0; });
-    vids.forEach(v => v.play().catch(() => {}));
+    // A video with sound falls back to muted if the browser blocks audio autoplay.
+    vids.forEach(v => v.play().catch(() => { if (!v.muted) { v.muted = true; v.play().catch(() => {}); } }));
   }
 
   // ---------- viewer ----------

@@ -100,7 +100,7 @@ function slideHtml(id) {
     const cls = at.class ? ` class="${at.class}"` : '';
     const alt = esc(at.alt || '');
     if (at['data-video']) {
-      return `<video${cls} style="${esc(style)}" data-enc-poster="${blob(at.src)}" data-enc-src="${blob(at['data-video'])}" muted loop playsinline preload="none" aria-label="${alt}"></video>`;
+      return `<video${cls} style="${esc(style)}" data-enc-poster="${blob(at.src)}" data-enc-src="${blob(at['data-video'])}"${at['data-video-sound'] === 'on' ? ' data-sound' : ' muted'} loop playsinline preload="none" aria-label="${alt}"></video>`;
     }
     return `<img${cls} style="${esc(style)}" data-enc-src="${blob(at.src)}" alt="${alt}">`;
   });
